@@ -5,16 +5,24 @@ from torchvision import models, transforms
 from PIL import Image
 import os
 
+# Вибір пристрою
 device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 
-model = models.resnet18(weights="IMAGENET1K_V1")
+# Ініціалізація моделі без pretrained вагів
+model = models.resnet18(weights=None)
 num_ftrs = model.fc.in_features
 model.fc = nn.Linear(num_ftrs, 7)
 model = model.to(device)
-model.eval()
+
+# Завантаження твоїх вагів
 model_path = os.path.join(os.path.dirname(__file__), "models", "emotion_model.pth")
 model.load_state_dict(torch.load(model_path, map_location=device))
+model.eval()
+
+# Класи емоцій
 classes = ['Angry', 'Disgust', 'Fear', 'Happy', 'Sad', 'Surprise', 'Neutral']
+
+# Трансформації для входу
 transform = transforms.Compose([
     transforms.Resize((224, 224)),
     transforms.ToTensor(),
@@ -44,7 +52,6 @@ def run_face_detection():
                 emotion = classes[pred.item()]
 
             cv2.rectangle(frame, (x, y), (x + w, y + h), (255, 0, 255), 2)
-
             font = cv2.FONT_HERSHEY_SIMPLEX
             font_scale = 1
             thickness = 2
@@ -55,7 +62,7 @@ def run_face_detection():
             cv2.putText(frame, emotion, (text_x, text_y), font, font_scale, (255, 105, 180), thickness)
 
         cv2.imshow('Face Detection', frame)
-        if cv2.waitKey(1) & 0xFF == 27:
+        if cv2.waitKey(1) & 0xFF == 27:  # ESC для виходу
             break
 
     cap.release()
